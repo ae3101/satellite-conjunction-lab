@@ -12,11 +12,6 @@ Two modes are included:
   shell, your own satellite's NORAD ID, …), look ahead 6–72 hours, and find every close approach
   within a chosen radius.
 
-> **Screening-grade only.** Public TLEs carry no covariance information, so this project reports
-> *miss distance, time of closest approach (TCA) and relative speed* — not collision probability.
-> Results depend on the age and quality of the element sets and are **not** suitable for
-> operational manoeuvre or collision-avoidance decisions.
-
 ## Features
 
 - **Live data** — downloads CelesTrak's `GROUP=active` GP catalog (~15,000+ objects) on first use,
@@ -29,8 +24,8 @@ Two modes are included:
   WGS84 geodetic coordinates, and 1.5-orbit ground tracks built around each event.
 - **High-quality visualization** — CesiumJS 1.148.1 (via CDN, no Ion token required) with NASA
   GIBS Blue Marble imagery, 3D globe and 2D map views, full orbit context, and an animated
-  encounter playback window (±10 minutes around TCA).
-- **Playback controls** — play/pause (or press `Space`), 1×–300× speed, scrub timeline, "Jump to
+  encounter playback window.
+- **Playback controls** — play/pause, 1×–300× speed, scrub timeline, "Jump to
   TCA" and "Close-up" camera presets.
 - **Event details** — miss distance, relative speed, TCA, altitude, geodetic location, severity
   badge, and a sortable results list for multi-event screens.
@@ -39,7 +34,7 @@ Two modes are included:
 
 ## Quick start
 
-Requires **Python 3.11+** (developed and tested on 3.11–3.14) and a modern browser with WebGL.
+Requires **Python 3.11+** and a modern browser with WebGL.
 
 ```bash
 # 1. Clone and enter the project
@@ -74,17 +69,11 @@ The Iridium 33 / Cosmos 2251 encounter loads automatically and starts playing at
 ### Live screening
 
 1. Open the **Live screening** tab. The catalog status line shows load progress and age.
-2. Search for a primary object by name or NORAD ID (e.g. `25544` or `ISS`) and pick a match.
+2. Search for a primary object by name or NORAD ID, and pick a match.
 3. Choose a look-ahead window (6–72 h) and search radius (1–50 km), then **Screen active
    catalog**. A 24 h / 25 km screen against the full catalog typically takes a few seconds.
 4. Select any result card to load its trajectories into the viewer. Up to 25 closest approaches
    are returned, sorted by miss distance; the rest are counted but not listed.
-
-### Playback
-
-The footer timeline covers TCA ±10 minutes; the full ±0.75-orbit trajectories remain visible as
-context. Playback starts 3 minutes before TCA. `Space` toggles play/pause when focus is not in a
-form control.
 
 ## How it works
 
@@ -209,9 +198,7 @@ rest). `GET /api/events/{id}` returns an `EventPayload` with the event plus both
 (`times_ms`, ECEF `ecef_km`, and `geodetic` lon/lat/alt arrays) and playback metadata
 (`start_ms`, `end_ms`, `tca_ms`, `initial_ms`, `default_multiplier`).
 
-Errors use FastAPI's `{ "detail": "…" }` shape: `404` for an unknown object or expired event,
-`503` when the live catalog cannot be loaded and no cache exists (the replay still works), `422`
-for invalid requests.
+Errors use FastAPI's 
 
 ## Configuration
 
@@ -278,42 +265,6 @@ and CelesTrak caching need a Python runtime. Options:
 - CesiumJS and fonts load from public CDNs in the browser, so clients need internet access to
   jsDelivr, Google Fonts and NASA GIBS; the globe falls back to a dark basemap if GIBS is blocked.
 
-## Publish this project to GitHub
-
-Replace `YOUR_USERNAME` with your GitHub username. The repository is pre-initialized with a
-single `main` branch; no remote or credentials are stored in this folder.
-
-### Option A — GitHub CLI (easiest)
-
-```bash
-# install gh from https://cli.github.com, then:
-gh auth login
-gh repo create satellite-conjunction-lab --public --source=. --remote=origin --push
-```
-
-### Option B — create the repo on github.com, then push
-
-1. Go to <https://github.com/new>, name it `satellite-conjunction-lab`, leave "Add a README"
-   unchecked, and create it.
-2. Then run:
-
-```bash
-git remote add origin https://github.com/YOUR_USERNAME/satellite-conjunction-lab.git
-git push -u origin main
-```
-
-(If you already used `git init` yourself, or if the default branch is named differently, run
-`git branch -M main` first.)
-
-After pushing, check that the repository home page renders this README, then:
-
-- add a short description and topics such as `satellite`, `conjunction`, `sgp4`, `cesium`,
-  `orbital-mechanics`, `fastapi`;
-- confirm the **Actions** tab runs the CI workflow;
-- optionally add a repository social preview image and pin the repo on your profile.
-
-If you use HTTPS remotes, authenticate with a personal access token or `gh auth setup-git`; with
-SSH use `git@github.com:YOUR_USERNAME/satellite-conjunction-lab.git`.
 
 ## Data and attribution
 
