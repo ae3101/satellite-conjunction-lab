@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conjunction Lab — Satellite close-approach screening &amp; orbit replay</title>
+    <meta
+      name="description"
+      content="Screen satellites for close approaches with SGP4 and replay the trajectories on a high-quality 3D globe and 2D map."
+    />
+    <meta name="theme-color" content="#050914" />
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script>
+      // Cesium loads its web workers, assets and widgets relative to this URL.
+      window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/";
+    </script>
+  </head>
+  <body>
+    <div id="cesiumContainer" aria-label="Interactive 3D globe and 2D map"></div>
+    <div class="scene-vignette" aria-hidden="true"></div>
+    <div class="scene-labels" id="scene-labels" aria-hidden="true"></div>
+
+    <!-- Boot / fatal error overlay -->
+    <div id="boot-overlay" role="status" aria-live="polite">
+      <div class="boot-card">
+        <div class="boot-orbit" aria-hidden="true">
+          <span class="boot-planet"></span>
+          <span class="boot-ring"></span>
+          <span class="boot-sat"></span>
+        </div>
+        <div class="boot-title">Conjunction Lab</div>
+        <div class="boot-status" id="boot-status">Initializing orbital viewer…</div>
+        <div class="boot-bar"><span></span></div>
+      </div>
+    </div>
+
+    <!-- Left control rail -->
+    <aside class="sidebar" id="sidebar" aria-label="Screening controls and results">
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="23" height="23" fill="none">
+            <circle cx="16" cy="16" r="4.2" fill="currentColor" />
+            <ellipse
+              cx="16"
+              cy="16"
+              rx="13"
+              ry="5.6"
+              stroke="currentColor"
+              stroke-width="1.5"
+              transform="rotate(-28 16 16)"
+            />
+            <circle cx="26.2" cy="9.4" r="1.9" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Conjunction Lab</h1>
+          <p>Satellite close-approach screening</p>
+        </div>
+        <span class="version-pill">v0.1</span>
+      </header>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Scenario mode">
+        <button
+          class="mode-tab is-active"
+          id="tab-demo"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="demo-panel"
+          data-mode="demo"
+        >
+          Historical replay
+        </button>
+        <button
+          class="mode-tab"
+          id="tab-live"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="live-panel"
+          data-mode="live"
+        >
+          Live screening
+        </button>
+      </nav>
+
+      <!-- Demo mode -->
+      <section class="mode-panel" id="demo-panel" role="tabpanel" aria-labelledby="tab-demo">
+        <div class="scenario-card">
+          <div class="eyebrow">Archive replay · 10 Feb 2009</div>
+          <h2>Iridium 33 <span>×</span> Cosmos 2251</h2>
+          <p>
+            The first accidental collision between two intact satellites. Watch two archived
+            element sets converge over northern Siberia, reconstructed with SGP4.
+          </p>
+          <div class="scenario-facts">
+            <div><span>Known TCA</span><strong>16:55:59 UTC</strong></div>
+            <div><span>Altitude</span><strong>≈ 790 km</strong></div>
+            <div><span>Rel. speed</span><strong>≈ 11.6 km/s</strong></div>
+          </div>
+          <button class="btn btn-primary btn-block" id="replay-demo-btn" type="button">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+              <path
+                d="M4.5 10a5.5 5.5 0 1 0 1.7-3.97M4.5 4.2v3.4h3.4"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span>Replay conjunction</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Live mode -->
+      <section class="mode-panel is-hidden" id="live-panel" role="tabpanel" aria-labelledby="tab-live">
+        <form id="screen-form" novalidate>
+          <label class="field-label" for="sat-search">Primary object</label>
+          <div class="combobox" id="sat-combobox">
+            <svg class="search-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+              <circle cx="8.7" cy="8.7" r="5.2" stroke="currentColor" stroke-width="1.6" />
+              <path d="m12.7 12.7 3.6 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input
+              class="input"
+              id="sat-search"
+              type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="sat-suggestions"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Loading catalog…"
+              disabled
+            />
+            <div class="suggestions is-hidden" id="sat-suggestions" role="listbox" aria-label="Catalog matches"></div>
+          </div>
+          <p class="field-hint" id="sat-hint">CelesTrak active catalog is fetched on first use and cached for two hours.</p>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="window-hours">Look ahead</label>
+              <div class="select-wrap">
+                <select id="window-hours">
+                  <option value="6">6 hours</option>
+                  <option value="12">12 hours</option>
+                  <option value="24" selected>24 hours</option>
+                  <option value="48">48 hours</option>
+                  <option value="72">72 hours</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="threshold-km">Search radius</label>
+              <div class="select-wrap">
+                <select id="threshold-km">
+                  <option value="1">1 km</option>
+                  <option value="5">5 km</option>
+                  <option value="10">10 km</option>
+                  <option value="25" selected>25 km</option>
+                  <option value="50">50 km</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-block" id="screen-btn" type="submit" disabled>
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-label">Screen active catalog</span>
+          </button>
+          <p class="field-hint centered">Screens one primary against ~15,000 catalogued objects.</p>
+        </form>
+        <div class="catalog-status" id="catalog-status">
+          <span class="status-dot idle" id="catalog-dot"></span>
+          <span id="catalog-status-text">Catalog loads when you open this tab.</span>
+        </div>
+      </section>
+
+      <div class="results-header">
+        <div>
+          <span class="eyebrow">Close approaches</span>
+          <h3 id="results-title">Historical encounter</h3>
+        </div>
+        <span class="count-pill" id="results-count">1 event</span>
+      </div>
+      <div class="results-meta" id="results-meta"></div>
+      <div class="results" id="results" role="list" aria-live="polite"></div>
+
+      <footer class="sidebar-footer">
+        <svg class="disclaimer-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+          <path
+            d="M10 2.8 17.2 16H2.8L10 2.8Z"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+          <path d="M10 7.6v4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="10" cy="13.9" r=".9" fill="currentColor" />
+        </svg>
+        <p>
+          <strong>Screening-grade only.</strong> Public TLEs carry no covariance; miss distance is
+          not a collision probability. Never use for operational decisions.
+          <span class="credits">Globe: CesiumJS · Imagery: NASA GIBS Blue Marble</span>
+        </p>
+      </footer>
+    </aside>
+
+    <!-- Right rail: scene controls and encounter summary -->
+    <div class="right-rail">
+      <div class="rail-controls">
+        <div class="segmented scene-switch" role="group" aria-label="Scene projection">
+          <button class="is-active" id="mode-3d" type="button" aria-pressed="true">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.4" />
+              <ellipse cx="8" cy="8" rx="2.6" ry="5.6" stroke="currentColor" stroke-width="1.2" />
+              <path d="M2.6 8h10.8" stroke="currentColor" stroke-width="1.2" />
+            </svg>
+            3D Globe
+          </button>
+          <button id="mode-2d" type="button" aria-pressed="false">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="1.6" stroke="currentColor" stroke-width="1.4" />
+              <path d="M2.4 6.2h11.2M2.4 9.8h11.2M6 3.2v9.6M10 3.2v9.6" stroke="currentColor" stroke-width="1" opacity=".7" />
+            </svg>
+            2D Map
+          </button>
+        </div>
+        <div class="segmented view-presets" role="group" aria-label="Camera view">
+          <button id="view-overview" type="button" title="Frame the encounter and orbits">Overview</button>
+          <button id="view-closeup" type="button" title="Zoom into the TCA and pause">Close-up</button>
+        </div>
+      </div>
+
+      <section class="encounter-card is-hidden" id="encounter-card" aria-label="Selected encounter summary">
+        <div class="encounter-head">
+          <span class="severity-pill" id="enc-severity">WATCH</span>
+          <span class="encounter-tag" id="enc-tag">HISTORICAL REPLAY</span>
+        </div>
+        <h2 class="encounter-title" id="enc-title">—</h2>
+        <div class="metrics-grid">
+          <div class="metric metric-miss">
+            <span class="metric-label">Miss distance</span>
+            <strong class="metric-value" id="enc-miss">—</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Relative speed</span>
+            <strong class="metric-value small" id="enc-rel">—</strong>
+          </div>
+          <div class="metric metric-wide">
+            <span class="metric-label">Time of closest approach · UTC</span>
+            <strong class="metric-value small" id="enc-tca">—</strong>
+            <div class="metric-sub" id="enc-location">—</div>
+          </div>
+        </div>
+        <div class="legend" aria-label="Visualization legend">
+          <span class="legend-item">
+            <i class="legend-swatch primary"></i>
+            <span id="legend-primary">Primary</span>
+          </span>
+          <span class="legend-item">
+            <i class="legend-swatch secondary"></i>
+            <span id="legend-secondary">Secondary</span>
+          </span>
+          <span class="legend-item">
+            <i class="legend-swatch tca"></i>
+            TCA marker
+          </span>
+        </div>
+      </section>
+    </div>
+
+    <div class="view-hint" id="view-hint">Drag to orbit · scroll to zoom · right-drag to tilt</div>
+
+    <!-- Playback bar -->
+    <footer class="playback is-hidden" id="playback" aria-label="Trajectory playback controls">
+      <button class="play-btn" id="play-toggle" type="button" aria-label="Pause playback">
+        <svg class="icon-play" viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true">
+          <path d="M6.4 4.2v11.6c0 .6.7 1 1.2.7l8.4-5.8c.4-.3.4-.9 0-1.2L7.6 3.5c-.5-.3-1.2 0-1.2.7Z" />
+        </svg>
+        <svg class="icon-pause" viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true">
+          <rect x="5" y="4" width="3.6" height="12" rx="1" />
+          <rect x="11.4" y="4" width="3.6" height="12" rx="1" />
+        </svg>
+      </button>
+      <div class="time-readout">
+        <div class="clock-main" id="clock-readout">—</div>
+        <div class="clock-sub" id="clock-date">—</div>
+      </div>
+      <div class="timeline">
+        <div class="timeline-track" id="timeline-track">
+          <input
+            id="timeline"
+            type="range"
+            min="0"
+            max="1000"
+            step="1"
+            value="0"
+            aria-label="Scrub trajectory playback time"
+          />
+          <div class="tca-tick" id="tca-tick" aria-hidden="true">
+            <span>TCA</span>
+            <i></i>
+          </div>
+        </div>
+        <div class="timeline-labels">
+          <span id="timeline-start">—</span>
+          <span id="timeline-end">—</span>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-jump" id="jump-tca" type="button" title="Jump to the exact TCA and pause">
+        Jump to TCA
+      </button>
+      <div class="select-wrap speed-wrap">
+        <select id="speed-select" aria-label="Playback speed">
+          <option value="1">1×</option>
+          <option value="10">10×</option>
+          <option value="30" selected>30×</option>
+          <option value="60">60×</option>
+          <option value="300">300×</option>
+        </select>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+# Historical replay scenario: the first accidental collision between two intact satellites.
+# Iridium 33 (NORAD 24946) and Cosmos 2251 (NORAD 22675) collided on 2009-02-10 at ~16:56 UTC
+# over northern Siberia at an altitude of about 790 km.
+#
+# These are the last public element sets before the collision, reproduced from the analysis by
+# T. S. Kelso, "Analysis of the Iridium 33-Cosmos 2251 Collision" (AMOS 2009 / AAS 09-368):
+# https://celestrak.org/publications/AAS/09-368/AAS-09-368.pdf
+#
+# Replaying them with SGP4 puts closest approach at 2009-02-10 16:55:59.8 UTC with a ~0.70 km
+# miss distance. Public TLEs are not precise enough to reproduce the collision itself; SGP4
+# predictions from the week before ranged from roughly 0.1 km to 1.8 km.
+IRIDIUM 33 (HISTORICAL)
+1 24946U 97051C   09040.78448243 +.00000153 +00000-0 +47668-4 0  9994
+2 24946 086.3994 121.7028 0002288 085.1644 274.9812 14.34219863597336
+COSMOS 2251 (HISTORICAL)
+1 22675U 93036A   09040.49834364 -.00000001  00000-0  95251-5 0  9996
+2 22675 074.0355 019.4646 0016027 098.7014 261.5952 14.31135643817415

@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.env
+
+# Tooling / tests
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime data (cached TLEs, local exports)
+.cache/
+data/cache/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Optional locally vendored Cesium assets (the app loads CesiumJS from CDN by default)
+frontend/vendor/
