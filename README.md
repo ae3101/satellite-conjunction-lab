@@ -251,19 +251,6 @@ edge cases, `ScenarioService` demo/live flows (with a stub catalog and fake cloc
 API via FastAPI's test client. Tests never hit the network. CI runs `ruff` and `pytest` on Python
 3.11, 3.12 and 3.13 for every push and pull request.
 
-## Deployment
-
-This is a **Python server** app: GitHub Pages cannot host it because the API, SGP4 propagation
-and CelesTrak caching need a Python runtime. Options:
-
-- **Any Python host** (Render, Railway, Fly.io, a VPS): start command
-  `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-- **Docker**: `docker build -t conjunction-lab . && docker run -p 8000:8000 conjunction-lab`
-  (the included `Dockerfile` installs the package and serves on port 8000).
-- Put it behind a reverse proxy with TLS if exposed publicly, and respect CelesTrak's rate
-  guidance by leaving `CATALOG_TTL_SECONDS` at two hours or more.
-- CesiumJS and fonts load from public CDNs in the browser, so clients need internet access to
-  jsDelivr, Google Fonts and NASA GIBS; the globe falls back to a dark basemap if GIBS is blocked.
 
 
 ## Data and attribution
